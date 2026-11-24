@@ -1,0 +1,257 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow">
+<meta name="theme-color" content="#2f5d8a">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="通信指導">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icon-180.png">
+<title>放送大学 通信指導 問題集</title>
+<style>
+:root{--bg:#f7f6f2;--card:#fff;--ink:#1f2328;--muted:#6b6f76;--line:#e3e1da;--accent:#2f5d8a;--ok:#2e7d4f;--okbg:#e8f4ec;--ng:#b3412e;--ngbg:#fbeae6}
+@media (prefers-color-scheme:dark){:root{--bg:#17181a;--card:#222327;--ink:#e8e6e1;--muted:#9a9ca1;--line:#34363a;--accent:#7fa8d1;--ok:#7cc79a;--okbg:#1f3328;--ng:#e58b78;--ngbg:#3a2420}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:-apple-system,BlinkMacSystemFont,"Hiragino Sans","Noto Sans JP",sans-serif;line-height:1.6;-webkit-text-size-adjust:100%}
+.wrap{max-width:760px;margin:0 auto;padding:calc(14px + env(safe-area-inset-top)) 16px calc(56px + env(safe-area-inset-bottom))}
+h1{font-size:1.15rem;margin:6px 0 2px}
+.sub{color:var(--muted);font-size:.82rem}
+.views{display:flex;gap:6px;margin:12px 0}
+.views button{flex:1;padding:9px 4px}
+button{font:inherit}
+.pill{border:1px solid var(--line);background:var(--card);color:var(--ink);padding:9px 10px;border-radius:10px;font-size:.88rem;cursor:pointer}
+.pill.on{background:var(--accent);border-color:var(--accent);color:#fff}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px;margin-bottom:12px}
+label{display:block;font-size:.82rem;color:var(--muted);margin:10px 0 4px}
+select,input,textarea{width:100%;font:inherit;font-size:16px;padding:9px 10px;border:1px solid var(--line);border-radius:9px;background:var(--bg);color:var(--ink)}
+textarea{min-height:64px;resize:vertical}
+.row{display:flex;gap:8px}.row>*{flex:1}
+.btn{border:none;background:var(--accent);color:#fff;padding:12px;border-radius:10px;font-size:.95rem;cursor:pointer;width:100%}
+.btn.sec{background:transparent;color:var(--accent);border:1px solid var(--accent)}
+.btn.danger{background:transparent;color:var(--ng);border:1px solid var(--ng)}
+.btn:disabled{opacity:.4}
+.nav{display:flex;gap:8px;margin-top:12px}
+.meta{display:flex;justify-content:space-between;font-size:.82rem;color:var(--muted);margin-bottom:8px;gap:8px}
+.prog{height:4px;background:var(--line);border-radius:2px;overflow:hidden;margin-bottom:12px}.prog>div{height:100%;background:var(--accent);width:0}
+.q{font-weight:600;margin:0 0 12px;white-space:pre-wrap}
+.tag{display:inline-block;font-size:.72rem;border-radius:6px;padding:0 6px;margin-right:6px;border:1px solid var(--line);color:var(--muted)}
+.tag.warn{color:var(--ng);border-color:var(--ng)}
+.opt{display:block;width:100%;text-align:left;border:1px solid var(--line);background:transparent;color:var(--ink);padding:11px 13px;border-radius:10px;margin-bottom:8px;font-size:.94rem;line-height:1.5;cursor:pointer}
+.opt.ok{border-color:var(--ok);background:var(--okbg)}.opt.ng{border-color:var(--ng);background:var(--ngbg)}
+.fb{margin-top:8px;padding:11px 13px;border-radius:10px;font-size:.92rem;white-space:pre-wrap}
+.fb.ok{background:var(--okbg)}.fb.ng{background:var(--ngbg)}
+.notice{font-size:.85rem;color:var(--muted);padding:8px 2px}
+.stat{display:flex;justify-content:space-between;padding:8px 0;border-bottom:1px solid var(--line);font-size:.92rem}
+.stat:last-child{border-bottom:none}
+.li{padding:10px 0;border-bottom:1px solid var(--line);font-size:.9rem}
+.li:last-child{border-bottom:none}
+.li .acts{display:flex;gap:8px;margin-top:6px}.li .acts button{flex:0 0 auto;padding:6px 12px;width:auto}
+.big{font-size:2rem;font-weight:700;text-align:center}
+.hidden{display:none}
+</style>
+</head>
+<body>
+<div class="wrap">
+<h1>放送大学 通信指導 問題集</h1>
+<div class="sub">この端末の中に問題と成績を保存します。ネットにつながっていなくても使えます。</div>
+<div class="views">
+ <button class="pill on" data-v="study">出題</button>
+ <button class="pill" data-v="stats">成績</button>
+ <button class="pill" data-v="list">問題一覧</button>
+ <button class="pill" data-v="edit">追加</button>
+ <button class="pill" data-v="data">データ</button>
+</div>
+<div id="status" class="notice hidden"></div>
+
+<section id="v-study">
+ <div class="card" id="setup">
+  <label>科目</label><select id="fCourse"></select>
+  <div class="row">
+   <div><label>出題する問題</label><select id="fMode">
+    <option value="all">すべて</option><option value="new">まだ解いていない問題</option>
+    <option value="wrong">前回まちがえた問題</option><option value="check">要確認の問題</option></select></div>
+   <div><label>順番</label><select id="fOrder"><option value="seq">問題番号順</option><option value="shuffle">シャッフル</option></select></div>
+  </div>
+  <div class="nav"><button class="btn" id="start">開始</button></div>
+  <div class="notice" id="countNote"></div>
+ </div>
+ <div class="card hidden" id="play"></div>
+</section>
+
+<section id="v-stats" class="hidden"><div class="card" id="statsBox"></div></section>
+<section id="v-list" class="hidden"><div class="card"><label>科目</label><select id="lCourse"></select><div id="listBox"></div></div></section>
+
+<section id="v-edit" class="hidden"><div class="card">
+ <div class="notice">1問ずつ追加します。まとめて追加するときは「データ」タブから問題ファイルを読み込んでください。</div>
+ <label>科目名</label><input id="eCourse" list="courseList" placeholder="例：産業・組織心理学（'26）"><datalist id="courseList"></datalist>
+ <div class="row"><div><label>学期</label><input id="eTerm" placeholder="例：2026年度2学期"></div><div><label>問題番号</label><input id="eNo" type="number" min="1"></div></div>
+ <label>問題文</label><textarea id="ePrompt"></textarea>
+ <label>選択肢①</label><textarea id="eO0"></textarea>
+ <label>選択肢②</label><textarea id="eO1"></textarea>
+ <label>選択肢③</label><textarea id="eO2"></textarea>
+ <label>選択肢④</label><textarea id="eO3"></textarea>
+ <div class="row"><div><label>正解</label><select id="eAns"><option value="0">①</option><option value="1">②</option><option value="2">③</option><option value="3">④</option></select></div>
+ <div><label>要確認</label><select id="eCheck"><option value="0">いいえ</option><option value="1">はい（推定の解答）</option></select></div></div>
+ <label>解説</label><textarea id="eExp"></textarea>
+ <div class="nav"><button class="btn sec" id="eCancel">クリア</button><button class="btn" id="eSave">保存</button></div>
+ <div class="notice" id="eMsg"></div>
+</div></section>
+
+<section id="v-data" class="hidden"><div class="card">
+ <label>問題ファイルを読み込む</label>
+ <div class="notice">Claudeなどで作った問題ファイル（.json）を選ぶと、問題集に追加します。同じIDの問題は上書きします。バックアップファイルを選ぶと、問題と成績をまるごと戻します。</div>
+ <input type="file" id="imp" accept=".json,application/json">
+ <div class="notice" id="impMsg"></div>
+ <label>バックアップ</label>
+ <div class="notice">問題と成績をファイルに書き出します。機種変更や、別の端末へ成績を移すときに使います。</div>
+ <div class="nav"><button class="btn sec" id="exp">バックアップを保存</button><button class="btn sec" id="cpy">コピー</button></div>
+ <div class="notice" id="expMsg"></div>
+ <label>成績のリセット</label>
+ <div class="nav"><button class="btn danger" id="resetProg">成績をすべて消す</button></div>
+ <div class="notice" id="ver"></div>
+</div></section>
+</div>
+
+<script>
+const N=["①","②","③","④"];
+const $=id=>document.getElementById(id);
+const LS={get(k,d){try{const v=localStorage.getItem("tsd:"+k);return v?JSON.parse(v):d}catch(e){return d}},
+ set(k,v){try{localStorage.setItem("tsd:"+k,JSON.stringify(v));return true}catch(e){setStatus("この端末に保存できませんでした。");return false}}};
+let bank=LS.get("bank",{}),deleted=LS.get("deleted",[]),prog=LS.get("prog",{});
+let run=null,editing=null;
+
+function el(tag,cls,text){const e=document.createElement(tag);if(cls)e.className=cls;if(text!=null)e.textContent=text;return e}
+function setStatus(t){$("status").textContent=t||"";$("status").classList.toggle("hidden",!t)}
+const Qs=()=>Object.values(bank);
+function courses(){return [...new Set(Qs().map(q=>q.course))].sort()}
+function sortQ(a,b){return a.course.localeCompare(b.course)||String(a.term||"").localeCompare(String(b.term||""))||(a.no||0)-(b.no||0)}
+function clean(d){if(!d||typeof d.id!=="string"||!/^[\w\-.:]{1,80}$/.test(d.id)||typeof d.course!=="string"||typeof d.prompt!=="string"||!Array.isArray(d.options)||d.options.length!==4)return null;
+ const a=+d.answer;if(!(a>=0&&a<4&&Number.isInteger(a)))return null;
+ return {id:d.id,course:d.course,term:typeof d.term==="string"?d.term:"",no:+d.no||0,prompt:d.prompt,options:d.options.map(String),answer:a,check:!!d.check,explanation:typeof d.explanation==="string"?d.explanation:"",edited:!!d.edited}}
+function saveBank(){LS.set("bank",bank);LS.set("deleted",deleted)}
+
+// 公開ファイルの問題を取り込む：新しい問題は追加、自分で編集していない問題は最新版に置き換え
+function mergeBase(list){let added=0;list.forEach(d=>{const q=clean(d);if(!q||deleted.includes(q.id))return;
+  const cur=bank[q.id];if(!cur){bank[q.id]=q;added++}else if(!cur.edited){q.edited=false;bank[q.id]=q}});saveBank();return added}
+
+// ---- views
+document.querySelectorAll(".views button").forEach(b=>b.onclick=()=>show(b.dataset.v));
+function show(v){document.querySelectorAll(".views button").forEach(b=>b.classList.toggle("on",b.dataset.v===v));
+ ["study","stats","list","edit","data"].forEach(x=>$("v-"+x).classList.toggle("hidden",x!==v));
+ if(v==="stats")renderStats();if(v==="list")renderList();if(v==="study"&&!run)renderSetup()}
+function fillCourseSelect(sel){const cur=sel.value;sel.textContent="";sel.appendChild(new Option("全科目",""));
+ courses().forEach(c=>sel.appendChild(new Option(c+"（"+Qs().filter(q=>q.course===c).length+"問）",c)));
+ if([...sel.options].some(o=>o.value===cur))sel.value=cur}
+function refreshAll(){fillCourseSelect($("fCourse"));fillCourseSelect($("lCourse"));
+ const dl=$("courseList");dl.textContent="";courses().forEach(c=>dl.appendChild(new Option(c)));
+ if(!run)renderSetup();if(!$("v-stats").classList.contains("hidden"))renderStats();if(!$("v-list").classList.contains("hidden"))renderList()}
+
+// ---- study
+function pool(){const c=$("fCourse").value,m=$("fMode").value;
+ return Qs().filter(q=>(!c||q.course===c)&&(m==="all"||(m==="new"&&!prog[q.id])||(m==="wrong"&&prog[q.id]&&prog[q.id].last===false)||(m==="check"&&q.check)))}
+function renderSetup(){$("setup").classList.remove("hidden");$("play").classList.add("hidden");
+ const n=pool().length;$("countNote").textContent=Qs().length?("対象 "+n+" 問"):"まだ問題がありません。";$("start").disabled=!n}
+["fCourse","fMode"].forEach(id=>$(id).onchange=renderSetup);
+$("start").onclick=()=>{let list=pool().slice().sort(sortQ);
+ if($("fOrder").value==="shuffle")for(let i=list.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[list[i],list[j]]=[list[j],list[i]]}
+ run={list,i:0,res:{}};$("setup").classList.add("hidden");$("play").classList.remove("hidden");renderPlay()};
+
+function renderPlay(){const p=$("play");p.textContent="";const {list,i,res}=run;
+ if(i>=list.length)return renderResult();
+ const done=Object.keys(res).length,ok=Object.values(res).filter(r=>r.ok).length,q=list[i];
+ const meta=el("div","meta");meta.append(el("span",null,(i+1)+" / "+list.length),el("span",null,"正解 "+ok+" / 回答 "+done));p.appendChild(meta);
+ const pg=el("div","prog");const bar=el("div");bar.style.width=(100*done/list.length)+"%";pg.appendChild(bar);p.appendChild(pg);
+ const head=el("div");head.appendChild(el("span","tag",q.course));if(q.term)head.appendChild(el("span","tag",q.term));if(q.check)head.appendChild(el("span","tag warn","要確認"));p.appendChild(head);
+ p.appendChild(el("div","q","問"+q.no+"　"+q.prompt));
+ const opts=q.options.map((o,j)=>{const b=el("button","opt",N[j]+" "+o);b.onclick=()=>answer(q,j);p.appendChild(b);return b});
+ const fb=el("div","fb hidden");p.appendChild(fb);
+ const nav=el("div","nav");
+ const pv=el("button","btn sec","前へ");pv.disabled=i===0;pv.onclick=()=>{stopSpeak();run.i--;renderPlay()};
+ const nx=el("button","btn",i===list.length-1?"結果を見る":"次へ");nx.onclick=()=>{stopSpeak();run.i++;renderPlay();window.scrollTo(0,0)};
+ nav.append(pv);if("speechSynthesis" in window){const sp=el("button","btn sec","読み上げ");sp.onclick=()=>speakQ(q);nav.append(sp)}nav.append(nx);p.appendChild(nav);
+ const ex=el("div","nav");const qt=el("button","btn sec","やめて設定に戻る");qt.onclick=()=>{stopSpeak();run=null;renderSetup()};ex.appendChild(qt);p.appendChild(ex);
+ run._opts=opts;run._fb=fb;
+ if(res[q.id])reveal(q,res[q.id].pick)}
+function reveal(q,pick){run._opts.forEach((b,j)=>{b.disabled=true;if(j===q.answer)b.classList.add("ok");else if(j===pick)b.classList.add("ng")});
+ const good=pick===q.answer,fb=run._fb;fb.className="fb "+(good?"ok":"ng");fb.textContent=(good?"正解":"不正解（正解は "+N[q.answer]+"）")+(q.explanation?"\n"+q.explanation:"")}
+function answer(q,j){if(run.res[q.id])return;const good=j===q.answer;run.res[q.id]={ok:good,pick:j};reveal(q,j);
+ const p0=prog[q.id]||{ok:0,ng:0};prog[q.id]={last:good,ok:p0.ok+(good?1:0),ng:p0.ng+(good?0:1),t:new Date().toISOString()};LS.set("prog",prog);
+ const d=Object.keys(run.res).length,o=Object.values(run.res).filter(r=>r.ok).length;$("play").querySelector(".meta span:last-child").textContent="正解 "+o+" / 回答 "+d}
+function renderResult(){const p=$("play");p.textContent="";const {list,res}=run;
+ const done=Object.keys(res).length,ok=Object.values(res).filter(r=>r.ok).length;
+ p.appendChild(el("div","notice","正答率"));p.appendChild(el("div","big",(done?Math.round(100*ok/done):0)+"%"));
+ p.appendChild(el("div","notice",ok+" / "+list.length+" 問正解"));
+ const miss=list.filter(q=>res[q.id]&&!res[q.id].ok);
+ if(miss.length){p.appendChild(el("label",null,"まちがえた問題"));miss.forEach(q=>p.appendChild(el("div","li",q.course+" 問"+q.no+"：正解 "+N[q.answer])))}
+ const nav=el("div","nav");
+ const rm=el("button","btn sec","まちがいだけ解き直す");rm.disabled=!miss.length;rm.onclick=()=>{run={list:miss,i:0,res:{}};renderPlay()};
+ const bk=el("button","btn","設定に戻る");bk.onclick=()=>{run=null;renderSetup()};nav.append(rm,bk);p.appendChild(nav)}
+
+function speakQ(q){stopSpeak();const text="問"+q.no+"。"+q.prompt+"。"+q.options.map((o,j)=>N[j]+"、"+o).join("。")+(run.res[q.id]?"。正解は"+N[q.answer]+"。"+(q.explanation||""):"");
+ const u=new SpeechSynthesisUtterance(text);u.lang="ja-JP";speechSynthesis.speak(u)}
+function stopSpeak(){if("speechSynthesis" in window)speechSynthesis.cancel()}
+
+// ---- stats
+function renderStats(){const b=$("statsBox");b.textContent="";const all=Qs();
+ if(!all.length){b.appendChild(el("div","notice","まだ問題がありません。"));return}
+ b.appendChild(el("label",null,"科目ごとの成績（最後に解いた結果）"));
+ courses().forEach(c=>{const qs=all.filter(q=>q.course===c);const tried=qs.filter(q=>prog[q.id]);const ok=tried.filter(q=>prog[q.id].last).length;
+  const r=el("div","stat");r.append(el("span",null,c),el("span",null,"正解 "+ok+" / 解いた "+tried.length+" / 全 "+qs.length+(tried.length?"（"+Math.round(100*ok/tried.length)+"%）":"")));b.appendChild(r)});
+ const tried=all.filter(q=>prog[q.id]).length,ok=all.filter(q=>prog[q.id]&&prog[q.id].last).length;
+ const r=el("div","stat");r.append(el("b",null,"合計"),el("b",null,"正解 "+ok+" / 解いた "+tried+" / 全 "+all.length));b.appendChild(r)}
+
+// ---- list
+$("lCourse").onchange=renderList;
+function renderList(){const b=$("listBox");b.textContent="";const c=$("lCourse").value;
+ const qs=Qs().filter(q=>!c||q.course===c).sort(sortQ);if(!qs.length){b.appendChild(el("div","notice","問題がありません。"));return}
+ qs.forEach(q=>{const li=el("div","li");const h=el("div");h.appendChild(el("span","tag",q.course));if(q.term)h.appendChild(el("span","tag",q.term));if(q.check)h.appendChild(el("span","tag warn","要確認"));
+  li.append(h,el("div",null,"問"+q.no+"　"+q.prompt),el("div","notice","正解："+N[q.answer]+"　"+q.options[q.answer]));
+  const a=el("div","acts");const ed=el("button","btn sec","編集");ed.onclick=()=>startEdit(q);
+  const dl=el("button","btn danger","削除");dl.onclick=()=>{if(dl.dataset.c!=="1"){dl.dataset.c="1";dl.textContent="本当に削除";return}
+   delete bank[q.id];if(!deleted.includes(q.id))deleted.push(q.id);delete prog[q.id];saveBank();LS.set("prog",prog);refreshAll()};
+  a.append(ed,dl);li.appendChild(a);b.appendChild(li)})}
+
+// ---- edit
+const F=["eCourse","eTerm","eNo","ePrompt","eO0","eO1","eO2","eO3","eExp"];
+function clearForm(keep){F.forEach(f=>{if(!(keep&&(f==="eCourse"||f==="eTerm")))$(f).value=""});$("eAns").value="0";$("eCheck").value="0";editing=null;$("eSave").textContent="保存"}
+function startEdit(q){editing=q.id;$("eCourse").value=q.course;$("eTerm").value=q.term||"";$("eNo").value=q.no;$("ePrompt").value=q.prompt;
+ q.options.forEach((o,j)=>$("eO"+j).value=o);$("eAns").value=String(q.answer);$("eCheck").value=q.check?"1":"0";$("eExp").value=q.explanation||"";
+ $("eSave").textContent="変更を保存";$("eMsg").textContent="";show("edit")}
+$("eCancel").onclick=()=>{clearForm(false);$("eMsg").textContent=""};
+$("eSave").onclick=()=>{const course=$("eCourse").value.trim(),prompt=$("ePrompt").value.trim(),no=parseInt($("eNo").value,10);
+ const options=[0,1,2,3].map(j=>$("eO"+j).value.trim());
+ if(!course||!prompt||!no||options.some(o=>!o)){$("eMsg").textContent="科目名・問題番号・問題文・選択肢4つを入れてください。";return}
+ const id=editing||("my-"+Date.now().toString(36)+Math.random().toString(36).slice(2,6));
+ bank[id]={id,course,term:$("eTerm").value.trim(),no,prompt,options,answer:+$("eAns").value,check:$("eCheck").value==="1",explanation:$("eExp").value.trim(),edited:true};
+ if(saveBank()!==false){$("eMsg").textContent=(editing?"変更しました：":"追加しました：")+course+" 問"+no;clearForm(true);$("eNo").value=no+1;refreshAll()}};
+
+// ---- data
+$("imp").onchange=async e=>{const f=e.target.files[0];if(!f)return;let data;
+ try{data=JSON.parse(await f.text())}catch(err){$("impMsg").textContent="ファイルを読み取れませんでした。";return}
+ if(data&&data.bank&&typeof data.bank==="object"){const nb={};Object.values(data.bank).forEach(d=>{const q=clean(d);if(q)nb[q.id]=q});
+  bank=nb;deleted=Array.isArray(data.deleted)?data.deleted.filter(x=>typeof x==="string"):[];prog=data.prog&&typeof data.prog==="object"?data.prog:{};
+  saveBank();LS.set("prog",prog);$("impMsg").textContent="バックアップから戻しました（"+Object.keys(bank).length+"問）。"}
+ else{const list=Array.isArray(data)?data:(data&&Array.isArray(data.questions)?data.questions:[]);let n=0,bad=0;
+  list.forEach(d=>{const q=clean(d);if(!q){bad++;return}q.edited=true;bank[q.id]=q;deleted=deleted.filter(x=>x!==q.id);n++});
+  saveBank();$("impMsg").textContent=n+"問を追加しました。"+(bad?"（形式が合わない"+bad+"問は飛ばしました）":"")}
+ e.target.value="";refreshAll()};
+function backupText(){return JSON.stringify({app:"tsushin",saved:new Date().toISOString(),bank,deleted,prog})}
+$("exp").onclick=()=>{try{const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([backupText()],{type:"application/json"}));
+ a.download="tsushin-backup-"+new Date().toISOString().slice(0,10)+".json";document.body.appendChild(a);a.click();a.remove();$("expMsg").textContent="保存しました。"}
+ catch(e){$("expMsg").textContent="保存できませんでした。「コピー」を使ってください。"}};
+$("cpy").onclick=async()=>{try{await navigator.clipboard.writeText(backupText());$("expMsg").textContent="コピーしました。メモアプリなどに貼り付けて保管できます。"}catch(e){$("expMsg").textContent="コピーできませんでした。"}};
+$("resetProg").onclick=e=>{const b=e.target;if(b.dataset.c!=="1"){b.dataset.c="1";b.textContent="本当に消す";return}
+ prog={};LS.set("prog",prog);b.dataset.c="";b.textContent="成績をすべて消す";refreshAll()};
+
+// ---- boot
+refreshAll();
+fetch("questions.json",{cache:"no-store"}).then(r=>r.json()).then(list=>{const n=mergeBase(Array.isArray(list)?list:[]);refreshAll();if(n&&Object.keys(prog).length)setStatus("新しい問題が"+n+"問追加されました。")})
+ .catch(()=>{if(!Qs().length)setStatus("問題を読み込めませんでした。一度ネットにつないで開いてください。")});
+if("serviceWorker" in navigator)navigator.serviceWorker.register("sw.js").catch(()=>{});
+$("ver").textContent="保存場所：この端末のブラウザ内";
+</script>
+</body>
+</html>
