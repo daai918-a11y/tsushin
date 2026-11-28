@@ -116,7 +116,7 @@ textarea{min-height:64px;resize:vertical}
 </div>
 
 <script>
-const N=["①","②","③","④"];
+const N=["①","②","③","④","⑤"];
 const $=id=>document.getElementById(id);
 const LS={get(k,d){try{const v=localStorage.getItem("tsd:"+k);return v?JSON.parse(v):d}catch(e){return d}},
  set(k,v){try{localStorage.setItem("tsd:"+k,JSON.stringify(v));return true}catch(e){setStatus("この端末に保存できませんでした。");return false}}};
@@ -128,8 +128,8 @@ function setStatus(t){$("status").textContent=t||"";$("status").classList.toggle
 const Qs=()=>Object.values(bank);
 function courses(){return [...new Set(Qs().map(q=>q.course))].sort()}
 function sortQ(a,b){return a.course.localeCompare(b.course)||String(a.term||"").localeCompare(String(b.term||""))||(a.no||0)-(b.no||0)}
-function clean(d){if(!d||typeof d.id!=="string"||!/^[\w\-.:]{1,80}$/.test(d.id)||typeof d.course!=="string"||typeof d.prompt!=="string"||!Array.isArray(d.options)||d.options.length!==4)return null;
- const a=+d.answer;if(!(a>=0&&a<4&&Number.isInteger(a)))return null;
+function clean(d){if(!d||typeof d.id!=="string"||!/^[\w\-.:]{1,80}$/.test(d.id)||typeof d.course!=="string"||typeof d.prompt!=="string"||!Array.isArray(d.options)||d.options.length<2||d.options.length>5)return null;
+ const a=+d.answer;if(!(a>=0&&a<d.options.length&&Number.isInteger(a)))return null;
  return {id:d.id,course:d.course,term:typeof d.term==="string"?d.term:"",no:+d.no||0,prompt:d.prompt,options:d.options.map(String),answer:a,check:!!d.check,explanation:typeof d.explanation==="string"?d.explanation:"",edited:!!d.edited}}
 function saveBank(){LS.set("bank",bank);LS.set("deleted",deleted)}
 
