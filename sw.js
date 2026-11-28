@@ -1,6 +1,6 @@
 // 画面のファイルは保存しておき、ネットがなくても開けるようにする。
 // questions.json だけは、つながっているときに最新を取りにいく。
-const CACHE = "tsushin-v1";
+const CACHE = "tsushin-v2";
 const FILES = ["./", "index.html", "manifest.json", "questions.json", "icon-180.png", "icon-192.png", "icon-512.png"];
 
 self.addEventListener("install", e => {
