@@ -67,7 +67,8 @@ textarea{min-height:64px;resize:vertical}
 <div id="status" class="notice hidden"></div>
 
 <section id="v-study">
- <div class="card" id="setup">
+ <div class="card hidden" id="resume"></div>
+  <div class="card" id="setup">
   <label>科目</label><select id="fCourse"></select>
   <div class="row">
    <div><label>出題する問題</label><select id="fMode">
@@ -93,7 +94,8 @@ textarea{min-height:64px;resize:vertical}
  <label>選択肢②</label><textarea id="eO1"></textarea>
  <label>選択肢③</label><textarea id="eO2"></textarea>
  <label>選択肢④</label><textarea id="eO3"></textarea>
- <div class="row"><div><label>正解</label><select id="eAns"><option value="0">①</option><option value="1">②</option><option value="2">③</option><option value="3">④</option></select></div>
+ <label>選択肢⑤（ない場合は空けておく）</label><textarea id="eO4"></textarea>
+ <div class="row"><div><label>正解</label><select id="eAns"><option value="0">①</option><option value="1">②</option><option value="2">③</option><option value="3">④</option><option value="4">⑤</option></select></div>
  <div><label>要確認</label><select id="eCheck"><option value="0">いいえ</option><option value="1">はい（推定の解答）</option></select></div></div>
  <label>解説</label><textarea id="eExp"></textarea>
  <div class="nav"><button class="btn sec" id="eCancel">クリア</button><button class="btn" id="eSave">保存</button></div>
@@ -122,6 +124,24 @@ const LS={get(k,d){try{const v=localStorage.getItem("tsd:"+k);return v?JSON.pars
  set(k,v){try{localStorage.setItem("tsd:"+k,JSON.stringify(v));return true}catch(e){setStatus("この端末に保存できませんでした。");return false}}};
 let bank=LS.get("bank",{}),deleted=LS.get("deleted",[]),prog=LS.get("prog",{});
 let run=null,editing=null;
+// ---- 途中保存：解いている途中の状態を端末に残し、次に開いたとき続きから再開できるようにする
+function saveRun(){if(!run){try{localStorage.removeItem("tsd:run")}catch(e){}return}
+ LS.set("run",{ids:run.list.map(q=>q.id),i:run.i,res:run.res,t:new Date().toISOString()})}
+function loadRun(){const r=LS.get("run",null);if(!r||!Array.isArray(r.ids))return null;
+ const list=r.ids.map(id=>bank[id]).filter(Boolean);if(!list.length)return null;
+ const res={};Object.keys(r.res||{}).forEach(k=>{if(bank[k])res[k]=r.res[k]});
+ return {list,i:Math.min(Math.max(0,r.i|0),list.length),res,t:r.t}}
+function renderResume(){const box=$("resume");box.textContent="";const r=loadRun();
+ if(!r||run){box.classList.add("hidden");return}
+ const cs=[...new Set(r.list.map(q=>q.course))];const done=Object.keys(r.res).length,ok=Object.values(r.res).filter(x=>x.ok).length;
+ box.appendChild(el("label",null,"前回の続き"));
+ box.appendChild(el("div",null,(cs.length===1?cs[0]:cs.length+"科目")+"　"+Math.min(r.i+1,r.list.length)+" / "+r.list.length+" 問目"));
+ box.appendChild(el("div","notice","回答 "+done+" 問・正解 "+ok+" 問"+(r.t?"　（"+new Date(r.t).toLocaleString("ja-JP",{month:"numeric",day:"numeric",hour:"2-digit",minute:"2-digit"})+"）":"")));
+ const nav=el("div","nav");const go=el("button","btn","続きから再開");go.onclick=()=>{run=loadRun();if(!run)return renderSetup();$("resume").classList.add("hidden");$("setup").classList.add("hidden");$("play").classList.remove("hidden");renderPlay()};
+ const ds=el("button","btn sec","破棄する");ds.onclick=()=>{if(ds.dataset.c!=="1"){ds.dataset.c="1";ds.textContent="本当に破棄";return}run=null;saveRun();renderSetup()};
+ nav.append(ds,go);box.appendChild(nav);box.classList.remove("hidden")}
+// ---- 出題の設定も覚えておく
+function saveFilt(){LS.set("filt",{c:$("fCourse").value,m:$("fMode").value,o:$("fOrder").value})}
 
 function el(tag,cls,text){const e=document.createElement(tag);if(cls)e.className=cls;if(text!=null)e.textContent=text;return e}
 function setStatus(t){$("status").textContent=t||"";$("status").classList.toggle("hidden",!t)}
@@ -152,14 +172,14 @@ function refreshAll(){fillCourseSelect($("fCourse"));fillCourseSelect($("lCourse
 // ---- study
 function pool(){const c=$("fCourse").value,m=$("fMode").value;
  return Qs().filter(q=>(!c||q.course===c)&&(m==="all"||(m==="new"&&!prog[q.id])||(m==="wrong"&&prog[q.id]&&prog[q.id].last===false)||(m==="check"&&q.check)))}
-function renderSetup(){$("setup").classList.remove("hidden");$("play").classList.add("hidden");
+function renderSetup(){$("setup").classList.remove("hidden");$("play").classList.add("hidden");renderResume();
  const n=pool().length;$("countNote").textContent=Qs().length?("対象 "+n+" 問"):"まだ問題がありません。";$("start").disabled=!n}
-["fCourse","fMode"].forEach(id=>$(id).onchange=renderSetup);
+["fCourse","fMode"].forEach(id=>$(id).onchange=()=>{saveFilt();renderSetup()});$("fOrder").onchange=saveFilt;
 $("start").onclick=()=>{let list=pool().slice().sort(sortQ);
  if($("fOrder").value==="shuffle")for(let i=list.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[list[i],list[j]]=[list[j],list[i]]}
- run={list,i:0,res:{}};$("setup").classList.add("hidden");$("play").classList.remove("hidden");renderPlay()};
+ run={list,i:0,res:{}};$("resume").classList.add("hidden");$("setup").classList.add("hidden");$("play").classList.remove("hidden");renderPlay()};
 
-function renderPlay(){const p=$("play");p.textContent="";const {list,i,res}=run;
+function renderPlay(){const p=$("play");p.textContent="";saveRun();const {list,i,res}=run;
  if(i>=list.length)return renderResult();
  const done=Object.keys(res).length,ok=Object.values(res).filter(r=>r.ok).length,q=list[i];
  const meta=el("div","meta");meta.append(el("span",null,(i+1)+" / "+list.length),el("span",null,"正解 "+ok+" / 回答 "+done));p.appendChild(meta);
@@ -172,15 +192,15 @@ function renderPlay(){const p=$("play");p.textContent="";const {list,i,res}=run;
  const pv=el("button","btn sec","前へ");pv.disabled=i===0;pv.onclick=()=>{stopSpeak();run.i--;renderPlay()};
  const nx=el("button","btn",i===list.length-1?"結果を見る":"次へ");nx.onclick=()=>{stopSpeak();run.i++;renderPlay();window.scrollTo(0,0)};
  nav.append(pv);if("speechSynthesis" in window){const sp=el("button","btn sec","読み上げ");sp.onclick=()=>speakQ(q);nav.append(sp)}nav.append(nx);p.appendChild(nav);
- const ex=el("div","nav");const qt=el("button","btn sec","やめて設定に戻る");qt.onclick=()=>{stopSpeak();run=null;renderSetup()};ex.appendChild(qt);p.appendChild(ex);
+ const ex=el("div","nav");const qt=el("button","btn sec","中断して設定に戻る（続きは後で再開できます）");qt.onclick=()=>{stopSpeak();saveRun();run=null;renderSetup()};ex.appendChild(qt);p.appendChild(ex);
  run._opts=opts;run._fb=fb;
  if(res[q.id])reveal(q,res[q.id].pick)}
 function reveal(q,pick){run._opts.forEach((b,j)=>{b.disabled=true;if(j===q.answer)b.classList.add("ok");else if(j===pick)b.classList.add("ng")});
  const good=pick===q.answer,fb=run._fb;fb.className="fb "+(good?"ok":"ng");fb.textContent=(good?"正解":"不正解（正解は "+N[q.answer]+"）")+(q.explanation?"\n"+q.explanation:"")}
-function answer(q,j){if(run.res[q.id])return;const good=j===q.answer;run.res[q.id]={ok:good,pick:j};reveal(q,j);
+function answer(q,j){if(run.res[q.id])return;const good=j===q.answer;run.res[q.id]={ok:good,pick:j};reveal(q,j);saveRun();
  const p0=prog[q.id]||{ok:0,ng:0};prog[q.id]={last:good,ok:p0.ok+(good?1:0),ng:p0.ng+(good?0:1),t:new Date().toISOString()};LS.set("prog",prog);
  const d=Object.keys(run.res).length,o=Object.values(run.res).filter(r=>r.ok).length;$("play").querySelector(".meta span:last-child").textContent="正解 "+o+" / 回答 "+d}
-function renderResult(){const p=$("play");p.textContent="";const {list,res}=run;
+function renderResult(){const p=$("play");p.textContent="";try{localStorage.removeItem("tsd:run")}catch(e){}const {list,res}=run;
  const done=Object.keys(res).length,ok=Object.values(res).filter(r=>r.ok).length;
  p.appendChild(el("div","notice","正答率"));p.appendChild(el("div","big",(done?Math.round(100*ok/done):0)+"%"));
  p.appendChild(el("div","notice",ok+" / "+list.length+" 問正解"));
@@ -188,7 +208,7 @@ function renderResult(){const p=$("play");p.textContent="";const {list,res}=run;
  if(miss.length){p.appendChild(el("label",null,"まちがえた問題"));miss.forEach(q=>p.appendChild(el("div","li",q.course+" 問"+q.no+"：正解 "+N[q.answer])))}
  const nav=el("div","nav");
  const rm=el("button","btn sec","まちがいだけ解き直す");rm.disabled=!miss.length;rm.onclick=()=>{run={list:miss,i:0,res:{}};renderPlay()};
- const bk=el("button","btn","設定に戻る");bk.onclick=()=>{run=null;renderSetup()};nav.append(rm,bk);p.appendChild(nav)}
+ const bk=el("button","btn","設定に戻る");bk.onclick=()=>{run=null;saveRun();renderSetup()};nav.append(rm,bk);p.appendChild(nav)}
 
 function speakQ(q){stopSpeak();const text="問"+q.no+"。"+q.prompt+"。"+q.options.map((o,j)=>N[j]+"、"+o).join("。")+(run.res[q.id]?"。正解は"+N[q.answer]+"。"+(q.explanation||""):"");
  const u=new SpeechSynthesisUtterance(text);u.lang="ja-JP";speechSynthesis.speak(u)}
@@ -215,15 +235,15 @@ function renderList(){const b=$("listBox");b.textContent="";const c=$("lCourse")
   a.append(ed,dl);li.appendChild(a);b.appendChild(li)})}
 
 // ---- edit
-const F=["eCourse","eTerm","eNo","ePrompt","eO0","eO1","eO2","eO3","eExp"];
+const F=["eCourse","eTerm","eNo","ePrompt","eO0","eO1","eO2","eO3","eO4","eExp"];
 function clearForm(keep){F.forEach(f=>{if(!(keep&&(f==="eCourse"||f==="eTerm")))$(f).value=""});$("eAns").value="0";$("eCheck").value="0";editing=null;$("eSave").textContent="保存"}
 function startEdit(q){editing=q.id;$("eCourse").value=q.course;$("eTerm").value=q.term||"";$("eNo").value=q.no;$("ePrompt").value=q.prompt;
- q.options.forEach((o,j)=>$("eO"+j).value=o);$("eAns").value=String(q.answer);$("eCheck").value=q.check?"1":"0";$("eExp").value=q.explanation||"";
+ $("eO4").value="";q.options.forEach((o,j)=>$("eO"+j).value=o);$("eAns").value=String(q.answer);$("eCheck").value=q.check?"1":"0";$("eExp").value=q.explanation||"";
  $("eSave").textContent="変更を保存";$("eMsg").textContent="";show("edit")}
 $("eCancel").onclick=()=>{clearForm(false);$("eMsg").textContent=""};
 $("eSave").onclick=()=>{const course=$("eCourse").value.trim(),prompt=$("ePrompt").value.trim(),no=parseInt($("eNo").value,10);
- const options=[0,1,2,3].map(j=>$("eO"+j).value.trim());
- if(!course||!prompt||!no||options.some(o=>!o)){$("eMsg").textContent="科目名・問題番号・問題文・選択肢4つを入れてください。";return}
+ const options=[0,1,2,3].map(j=>$("eO"+j).value.trim());const o5=$("eO4").value.trim();if(o5)options.push(o5);if(+$("eAns").value>=options.length){$("eMsg").textContent="正解の番号の選択肢が空です。";return}
+ if(!course||!prompt||!no||options.some(o=>!o)){$("eMsg").textContent="科目名・問題番号・問題文・選択肢①〜④を入れてください。";return}
  const id=editing||("my-"+Date.now().toString(36)+Math.random().toString(36).slice(2,6));
  bank[id]={id,course,term:$("eTerm").value.trim(),no,prompt,options,answer:+$("eAns").value,check:$("eCheck").value==="1",explanation:$("eExp").value.trim(),edited:true};
  if(saveBank()!==false){$("eMsg").textContent=(editing?"変更しました：":"追加しました：")+course+" 問"+no;clearForm(true);$("eNo").value=no+1;refreshAll()}};
@@ -247,6 +267,7 @@ $("resetProg").onclick=e=>{const b=e.target;if(b.dataset.c!=="1"){b.dataset.c="1
  prog={};LS.set("prog",prog);b.dataset.c="";b.textContent="成績をすべて消す";refreshAll()};
 
 // ---- boot
+(()=>{const f=LS.get("filt",null);if(f){fillCourseSelect($("fCourse"));if([...$("fCourse").options].some(o=>o.value===f.c))$("fCourse").value=f.c;if(f.m)$("fMode").value=f.m;if(f.o)$("fOrder").value=f.o}})();
 refreshAll();
 fetch("questions.json",{cache:"no-store"}).then(r=>r.json()).then(list=>{const n=mergeBase(Array.isArray(list)?list:[]);refreshAll();if(n&&Object.keys(prog).length)setStatus("新しい問題が"+n+"問追加されました。")})
  .catch(()=>{if(!Qs().length)setStatus("問題を読み込めませんでした。一度ネットにつないで開いてください。")});
